@@ -1,38 +1,38 @@
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib import messages
 from django.http import Http404, JsonResponse
+from django.contrib.auth.models import User
 from pathlib import Path
-from .models import SitePage, Course, Enrollment, Instructor, Module, Quiz, Assignment
+from .models import SitePage, Course, Enrollment, Module, Quiz, Assignment
 
 TEMPLATE_DIR = Path(__file__).resolve().parent / 'templates'
 STATIC_TEMPLATE_FILES = {path.name for path in TEMPLATE_DIR.glob('*.html')}
 
 
-def _seed_instructors():
-    if Instructor.objects.exists():
-        return
-
-    instructor = Instructor(
-        name='SkillOrbit Instructor',
-        email='instructor@skillorbit.com',
-        is_active=True,
-    )
-    instructor.set_password('1234')
-    instructor.save()
-
-
 def _seed_courses():
+    """
+    Seeds initial course data linked directly to the main admin superuser account.
+    This guarantees your platform has initial content to show students.
+    """
     if Course.objects.exists():
         return
 
-    _seed_instructors()
-    default_instructor = Instructor.objects.first()
+    # Look for the master superuser account to assign as the instructor
+    default_admin = User.objects.filter(is_superuser=True).first()
+    if not default_admin:
+        # Fallback automated generation if superuser hasn't been run yet
+        default_admin = User.objects.create_superuser(
+            username='admin', 
+            email='admin@skillorbit.com', 
+            password='adminpassword'
+        )
 
     Course.objects.bulk_create([
         Course(
             title='Full Stack Web Development',
             slug='full-stack-web-development',
-            instructor=default_instructor,
+            key='FSWD-101',
+            instructor=default_admin,
             short_description='Build modern web apps with HTML, CSS, JavaScript and Django.',
             description='Learn how to create responsive applications, REST APIs, and full stack web experiences.',
             price='Free',
@@ -46,7 +46,8 @@ def _seed_courses():
         Course(
             title='Python Bootcamp',
             slug='python-bootcamp',
-            instructor=default_instructor,
+            key='PY-201',
+            instructor=default_admin,
             short_description='Master Python from fundamentals to real projects.',
             description='A practical Python course with exercises, object oriented programming, and project builds.',
             price='BDT4900',
@@ -60,7 +61,8 @@ def _seed_courses():
         Course(
             title='AI & Machine Learning',
             slug='ai-machine-learning',
-            instructor=default_instructor,
+            key='AI-301',
+            instructor=default_admin,
             short_description='Learn neural networks, TensorFlow and real AI workflows.',
             description='Build intelligent systems and deploy machine learning models with real datasets.',
             price='BDT3900',
@@ -71,103 +73,7 @@ def _seed_courses():
             image='🤖',
             features='Neural Networks,TensorFlow,Model Deployment,Projects',
         ),
-        Course(
-            title='Cybersecurity Essentials',
-            slug='cybersecurity-essentials',
-            instructor=default_instructor,
-            short_description='Protect systems with security fundamentals and ethical hacking.',
-            description='Covering network security, cybersecurity tools, and hands-on labs for beginners.',
-            price='BDT5000',
-            category='Security, Beginner',
-            rating=4.8,
-            students_count=8120,
-            popular=False,
-            image='🔒',
-            features='Network Security,Ethical Hacking,Labs,Security Practices',
-        ),
-        Course(
-            title='Cloud Computing Essentials',
-            slug='cloud-computing-essentials',
-            instructor=default_instructor,
-            short_description='Deploy scalable apps in AWS and cloud environments.',
-            description='Understand cloud services, deployment models, and platform architecture.',
-            price='BDT5900',
-            category='Cloud, Intermediate',
-            rating=4.7,
-            students_count=7800,
-            popular=True,
-            image='☁️',
-            features='AWS Basics,Cloud Deployment,Serverless,Hands-on Labs',
-        ),
-        Course(
-            title='Data Science & Analytics',
-            slug='data-science-analytics',
-            instructor=default_instructor,
-            short_description='Analyze data and build reports with Python and visualization.',
-            description='Learn data cleaning, visualization, statistics, and machine learning workflows.',
-            price='BDT5900',
-            category='Data, Intermediate',
-            rating=4.7,
-            students_count=9320,
-            popular=False,
-            image='📈',
-            features='Pandas,NumPy,Visualization,ML Concepts',
-        ),
     ])
-
-
-def _get_logged_in_instructor(request):
-    instructor_id = request.session.get('instructor_id')
-    if not instructor_id:
-        return None
-    return Instructor.objects.filter(pk=instructor_id, is_active=True).first()
-
-
-def instructor_login(request):
-    _seed_instructors()
-    if request.method == 'POST':
-        email = request.POST.get('email', '').strip()
-        password = request.POST.get('password', '').strip()
-
-        instructor = Instructor.objects.filter(email__iexact=email, is_active=True).first()
-        if instructor and instructor.check_password(password):
-            request.session['instructor_id'] = instructor.id
-            messages.success(request, 'Login successful. Welcome back!')
-            return redirect('instructor_dashboard')
-
-        messages.error(request, 'Invalid email or password.')
-
-    return render(request, 'Instructor_Login.html')
-
-
-def instructor_logout(request):
-    request.session.pop('instructor_id', None)
-    messages.info(request, 'You have been logged out.')
-    return redirect('instructor_login')
-
-
-def instructor_dashboard(request):
-    instructor = _get_logged_in_instructor(request)
-    if not instructor:
-        messages.warning(request, 'Please sign in as an instructor to continue.')
-        return redirect('instructor_login')
-
-    courses = Course.objects.filter(instructor=instructor).order_by('-students_count', 'title')
-    total_courses = courses.count()
-    total_students = Enrollment.objects.filter(course__in=courses).count()
-    top_courses = courses.order_by('-students_count')[:5]
-
-    return render(
-        request,
-        'instructor_dashboard.html',
-        {
-            'instructor': instructor,
-            'courses': courses,
-            'total_courses': total_courses,
-            'total_students': total_students,
-            'top_courses': top_courses,
-        },
-    )
 
 
 def home(request):
@@ -181,10 +87,7 @@ def course_list(request):
     courses = Course.objects.all().order_by('-popular', '-students_count', 'title')
     popular_courses = courses.filter(popular=True)[:6]
     
-    # Check if a student session email is present
     student_email = request.session.get('student_email')
-    
-    # Verify enrollment to set your context flag
     has_purchased = False
     if student_email:
         has_purchased = Enrollment.objects.filter(student_email=student_email).exists()
@@ -266,7 +169,9 @@ def page_template(request, page_name):
     return render(request, page_name)
 
 
-# --- API ENDPOINTS FOR MODULES, QUIZZES, & ASSIGNMENTS ---
+# --- AUTOMATED API DATA PIPELINES FOR STUDENT FRONTEND RENDERING ---
+# These functions pull whatever Modules, Quizzes, and Assignments the Admin
+# created in the backend panel and securely stream them to your student interface.
 
 def get_modules(request):
     course_key = request.GET.get('course')
