@@ -1,60 +1,25 @@
 from django.contrib import admin
-from .models import SitePage, Course, Enrollment, Instructor, Module, Quiz, Assignment
-
-
-@admin.register(SitePage)
-class SitePageAdmin(admin.ModelAdmin):
-    list_display = ('title', 'slug')
-    prepopulated_fields = {'slug': ('title',)}
-    search_fields = ('title', 'slug')
-    list_per_page = 20
-
-
-@admin.register(Instructor)
-class InstructorAdmin(admin.ModelAdmin):
-    list_display = ('name', 'email', 'is_active', 'created_at')
-    search_fields = ('name', 'email')
-    list_filter = ('is_active',)
-    readonly_fields = ('created_at', 'updated_at')
-    list_per_page = 20
-
+from .models import Course, Payment, Enrollment, UserProfile
 
 @admin.register(Course)
 class CourseAdmin(admin.ModelAdmin):
-    # Only using 'title' and 'key' because the other fields don't exist in your Course model
-    list_display = ('title', 'key')
-    search_fields = ('title', 'key')
-    list_per_page = 20
+    list_display = ('title', 'price', 'category', 'students', 'popular')
+    list_filter = ('popular', 'category')
+    search_fields = ('title', 'category')
+    list_editable = ('price', 'popular')
 
+@admin.register(Payment)
+class PaymentAdmin(admin.ModelAdmin):
+    list_display = ('user', 'course', 'amount', 'method', 'status', 'created_at')
+    list_filter = ('status', 'method')
+    search_fields = ('user__username', 'trxid')
 
 @admin.register(Enrollment)
 class EnrollmentAdmin(admin.ModelAdmin):
-    list_display = ('student_name', 'student_email', 'course', 'enrolled_at', 'completed')
-    search_fields = ('student_name', 'student_email', 'course__title')
-    list_filter = ('completed',)
-    date_hierarchy = 'enrolled_at'
-    list_per_page = 20
+    list_display = ('student', 'course', 'date')
+    search_fields = ('student__username', 'course__title')
 
-
-@admin.register(Module)
-class ModuleAdmin(admin.ModelAdmin):
-    list_display = ('title', 'course', 'status')
-    list_filter = ('course', 'status')
-    search_fields = ('title', 'course__title')
-    list_per_page = 20
-
-
-@admin.register(Quiz)
-class QuizAdmin(admin.ModelAdmin):
-    list_display = ('title', 'course', 'status')
-    list_filter = ('course', 'status')
-    search_fields = ('title', 'course__title')
-    list_per_page = 20
-
-
-@admin.register(Assignment)
-class AssignmentAdmin(admin.ModelAdmin):
-    list_display = ('title', 'course', 'status')
-    list_filter = ('course', 'status')
-    search_fields = ('title', 'course__title')
-    list_per_page = 20
+@admin.register(UserProfile)
+class UserProfileAdmin(admin.ModelAdmin):
+    list_display = ('user', 'unique_code')
+    search_fields = ('user__username', 'unique_code')

@@ -1,138 +1,124 @@
 from django.db import models
-from django.utils.text import slugify
-from django.contrib.auth.hashers import make_password, check_password
+from django.contrib.auth.models import User
+import uuid
 
 
-class Instructor(models.Model):
-    name = models.CharField(max_length=200, blank=True)
-    email = models.EmailField(unique=True)
-    password = models.CharField(max_length=128)
-    is_active = models.BooleanField(default=True)
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
-
-    class Meta:
-        ordering = ['name']
-
-    def set_password(self, raw_password):
-        self.password = make_password(raw_password)
-
-    def check_password(self, raw_password):
-        return check_password(raw_password, self.password)
-
-    def __str__(self):
-        return self.name or self.email
+# UUID generator
+def generate_uuid():
+    return str(uuid.uuid4())
 
 
-class SitePage(models.Model):
-    title = models.CharField(max_length=200)
-    slug = models.SlugField(max_length=200, unique=True)
-    content = models.TextField(blank=True)
-    template_name = models.CharField(
-        max_length=200,
-        blank=True,
-        default='page_detail.html',
-        help_text='Optional template name to render this page',
-    )
-
-    class Meta:
-        ordering = ['title']
-        verbose_name = 'Site Page'
-        verbose_name_plural = 'Site Pages'
-
-    def save(self, *args, **kwargs):
-        if not self.slug:
-            self.slug = slugify(self.title)
-        super().save(*args, **kwargs)
-
-    def __str__(self):
-        return self.title
-
-
+# -------------------
+# COURSE
+# -------------------
 class Course(models.Model):
-    # Added 'key' field here from your second definition
-    key = models.CharField(max_length=50, unique=True, null=True, blank=True)
     title = models.CharField(max_length=200)
-    slug = models.SlugField(max_length=200, unique=True, blank=True)
-    instructor = models.ForeignKey(
-        Instructor,
-        related_name='courses',
-        null=True,
-        blank=True,
-        on_delete=models.SET_NULL,
-    )
-    short_description = models.CharField(max_length=255, blank=True)
-    description = models.TextField(blank=True)
-    price = models.CharField(max_length=50, default='Free')
-    category = models.CharField(max_length=200, blank=True)
-    rating = models.DecimalField(max_digits=3, decimal_places=1, default=0)
-    students_count = models.PositiveIntegerField(default=0)
+    students = models.IntegerField(default=0)
+    rating = models.CharField(max_length=10)
+    price = models.IntegerField()
+    category = models.CharField(max_length=100)
+    learns = models.TextField()
     popular = models.BooleanField(default=False)
-    image = models.CharField(max_length=255, blank=True)
-    features = models.TextField(blank=True, help_text='Comma-separated course highlights')
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
 
-    class Meta:
-        ordering = ['-popular', '-students_count', 'title']
+    def get_category_list(self):
+        return [x.strip() for x in self.category.split(",") if x.strip()]
 
-    def save(self, *args, **kwargs):
-        if not self.slug:
-            self.slug = slugify(self.title)
-        super().save(*args, **kwargs)
+    def get_learns_list(self):
+        return [x.strip() for x in self.learns.splitlines() if x.strip()]
 
     def __str__(self):
         return self.title
 
-    def category_list(self):
-        return [item.strip() for item in self.category.split(',') if item.strip()]
 
-    def feature_list(self):
-        return [item.strip() for item in self.features.split(',') if item.strip()]
+# -------------------
+# PAYMENT
+# -------------------
+class Payment(models.Model):
+
+    STATUS = (
+        ("pending", "Pending"),
+        ("approved", "Approved"),
+        ("failed", "Failed"),
+    )
+
+    METHODS = (
+        ("card", "Card"),
+        ("bkash", "Bkash"),
+        ("nagad", "Nagad"),
+    )
+
+    user = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="payments"
+    )
+
+    course = models.ForeignKey(
+        Course,
+        on_delete=models.CASCADE,
+        related_name="payments"
+    )
+
+    amount = models.IntegerField()
+
+    method = models.CharField(
+        max_length=20,
+        choices=METHODS
+    )
+
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS,
+        default="pending"
+    )
+
+    trxid = models.UUIDField(
+        default=uuid.uuid4,
+        editable=False,
+        unique=True
+    )
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"{self.user.username} - {self.course.title}"
 
 
+# -------------------
+# ENROLLMENT
+# -------------------
 class Enrollment(models.Model):
-    course = models.ForeignKey(Course, related_name='enrollments', on_delete=models.CASCADE)
-    student_name = models.CharField(max_length=200)
-    student_email = models.EmailField()
-    enrolled_at = models.DateTimeField(auto_now_add=True)
-    completed = models.BooleanField(default=False)
+
+    student = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="enrollments"
+    )
+
+    course = models.ForeignKey(Course, on_delete=models.CASCADE)
+
+    date = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        unique_together = ('course', 'student_email')
-        ordering = ['-enrolled_at']
+        unique_together = ("student", "course")
 
     def __str__(self):
-        return f'{self.student_name} — {self.course.title}'
+        return f"{self.student.username} - {self.course.title}"
 
 
-class BaseContent(models.Model):
-    STATUS_CHOICES = [
-        ('done', '✔ Completed'),
-        ('pending', '⏳ In Progress'),
-        ('locked', '🔒 Locked'),
-    ]
-    # Points to the merged Course model using the unique 'key' field
-    course = models.ForeignKey(Course, on_delete=models.CASCADE, to_field='key')
-    title = models.CharField(max_length=200)
-    desc = models.TextField(verbose_name="Description")
-    icon = models.CharField(max_length=10, help_text="Paste an emoji here (e.g. 🌐, 📝, 🗂️)")
-    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='locked')
+# -------------------
+# PROFILE
+# -------------------
+class UserProfile(models.Model):
 
-    class Meta:
-        abstract = True
+    user = models.OneToOneField(User, on_delete=models.CASCADE)
+
+    unique_code = models.CharField(
+        max_length=50,
+        default=generate_uuid,
+        unique=True,
+        editable=False
+    )
 
     def __str__(self):
-        return f"{self.course.title} - {self.title}"
-
-
-class Module(BaseContent):
-    pass
-
-
-class Quiz(BaseContent):
-    pass
-
-
-class Assignment(BaseContent):
-    pass
+        return self.user.username
