@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Courses | SkillOrbit</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',sans-serif;}
+body{background:#f4f7fc;color:#000;transition:0.3s;}
+body.dark{background:#121212;color:#f0f0f0;}
+.navbar{background:white;padding:1rem 2%;display:flex;justify-content:space-between;align-items:center;box-shadow:0 2px 15px rgba(0,0,0,0.08);}
+body.dark .navbar{background:#1e1e1e;box-shadow:0 2px 12px rgba(0,0,0,0.3);}
+.logo{font-size:1.6rem;font-weight:800;}
+.logo span{color:#27ae60;}
+.nav-links{display:flex;gap:0.6rem;align-items:center;}
+.nav-links a{padding:0.5rem 1.1rem;background:#27ae60;color:white;border-radius:40px;text-decoration:none;font-weight:500;transition:0.25s;}
+.nav-links a:hover{background:#1e8449;transform:translateY(-2px);}
+.dark-toggle{font-size:1.3rem;cursor:pointer;background:#2c3e50;padding:0.4rem 0.9rem;border-radius:40px;color:white;}
+.hero{text-align:center;padding:3rem 1.5rem;background:linear-gradient(135deg,#1a2a3a,#27ae60);color:white;border-radius:16px;margin:2rem;}
+.hero h1{font-size:2rem;font-weight:700;line-height:1.4;}
+.hero p{margin-top:0.8rem;font-size:1rem;opacity:0.9;}
+.progress-section{padding:0 5%;margin-bottom:2rem;}
+.progress-box{background:white;padding:1.5rem;border-radius:16px;box-shadow:0 8px 20px rgba(0,0,0,0.08);}
+body.dark .progress-box{background:#262626;}
+.progress-box h3{margin-bottom:0.8rem;font-weight:600;}
+.progress-bar{background:#e0e0e0;border-radius:40px;height:18px;overflow:hidden;}
+body.dark .progress-bar{background:#3a3a3a;}
+.progress-fill{background:#27ae60;height:100%;width:45%;border-radius:40px;text-align:right;color:white;font-size:0.7rem;line-height:18px;padding-right:8px;transition:0.5s;}
+.section-title{padding:2rem 5%;font-size:1.6rem;font-weight:700;color:#1a1a1a;}
+body.dark .section-title{color:#f0f0f0;}
+.content-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1.5rem;padding:0 5%;margin-bottom:2rem;}
+.content-card{background:white;border-radius:16px;overflow:hidden;box-shadow:0 8px 20px rgba(0,0,0,0.08);transition:0.3s;position:relative;}
+body.dark .content-card{background:#262626;color:#eee;}
+.content-card:hover{transform:translateY(-5px);box-shadow:0 12px 28px rgba(0,0,0,0.12);}
+.card-body{padding:1.2rem;}
+.card-body h3{font-size:1.1rem;margin-bottom:0.4rem;font-weight:600;}
+.card-body p{font-size:0.88rem;color:#555;line-height:1.4;margin-bottom:0.6rem;}
+body.dark .card-body p{color:#ccc;}
+.card-icon{font-size:2rem;margin-bottom:0.6rem;display:inline-block;}
+.status-badge{display:inline-block;padding:3px 10px;font-size:0.72rem;border-radius:20px;font-weight:600;margin-bottom:0.5rem;}
+.done{background:#27ae60;color:white;}
+.pending{background:#f1c40f;color:#000;}
+.locked{background:#999;color:white;}
+.card-btn{margin-top:0.6rem;padding:0.5rem 1.2rem;background:#27ae60;color:white;border:none;border-radius:40px;cursor:pointer;font-weight:500;transition:0.3s;}
+.card-btn:hover{background:#1e8449;}
+.card-btn:disabled{background:#999;cursor:not-allowed;}
+.no-courses{padding:2rem;background:white;border-radius:20px;box-shadow:0 15px 30px rgba(0,0,0,0.08);text-align:center;}
+.no-courses h2{margin-bottom:0.75rem;}
+.no-courses a{color:#27ae60;text-decoration:none;font-weight:700;}
+@media(max-width:768px){.content-grid{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));}.logo{font-size:1.3rem;}}
+</style>
+</head>
+<body>
+<div class="navbar">
+  <div class="logo">SKILL<span>ORBIT</span></div>
+  <div class="nav-links">
+    <a href="{% url 'home' %}">Home</a>
+    <a href="{% url 'course_list' %}">Courses</a>
+    <span class="dark-toggle">🌙</span>
+  </div>
+</div>
+<div class="hero">
+  <h1>My Courses</h1>
+  <p>See all courses you enrolled in and continue learning from where you left off.</p>
+</div>
+<div class="progress-section">
+  <div class="progress-box">
+    <h3>Course Progress Overview</h3>
+    <div class="progress-bar">
+      <div class="progress-fill" style="width:70%;">{{ enrollments|length }} enrolled</div>
+    </div>
+  </div>
+</div>
+{% if student_email and enrollments %}
+  <h2 class="section-title">📚 Enrolled Courses</h2>
+  <div class="content-grid">
+    {% for enrollment in enrollments %}
+      <div class="content-card">
+        <div class="card-body">
+          <div class="card-icon">📘</div>
+          <h3>{{ enrollment.course.title }}</h3>
+          <p>Enrolled on {{ enrollment.enrolled_at|date:'M d, Y' }}</p>
+          <p>Course instructor: {{ enrollment.course.instructor.name }}</p>
+          <p class="status-badge done">Enrolled</p>
+          <a href="{% url 'course_detail' enrollment.course.slug %}" class="card-btn">Open Course</a>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="no-courses">
+    <h2>No available courses</h2>
+    <p>It looks like you don't have any enrolled courses yet.</p>
+    <p><a href="{% url 'course_list' %}">Browse available courses</a></p>
+  </div>
+{% endif %}
+<script>
+const darkToggle = document.querySelector('.dark-toggle');
+darkToggle.onclick = () => {
+  document.body.classList.toggle('dark');
+  darkToggle.innerHTML = document.body.classList.contains('dark') ? '☀️' : '🌙';
+};
+</script>
+</body>
+</html>

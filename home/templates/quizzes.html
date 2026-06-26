@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SkillOrbit - Quizzes</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body { background: #f4f7fc; color: #000; transition: 0.3s; }
+        body.dark { background: #121212; color: #f0f0f0; }
+        .navbar { background: white; padding: 1rem 2%; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 15px rgba(0, 0, 0, 0.08); }
+        body.dark .navbar { background: #1e1e1e; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3); }
+        .logo { font-size: 1.6rem; font-weight: 800; }
+        .logo span { color: #27ae60; }
+        .nav-links { display: flex; gap: 0.6rem; align-items: center; }
+        .nav-links a { padding: 0.5rem 1.1rem; background: #27ae60; color: white; border-radius: 40px; text-decoration: none; font-weight: 500; transition: 0.25s; }
+        .nav-links a:hover { background: #1e8449; transform: translateY(-2px); }
+        .dark-toggle { font-size: 1.3rem; cursor: pointer; background: #2c3e50; padding: 0.4rem 0.9rem; border-radius: 40px; color: white; }
+        .back-btn { background: #2c3e50 !important; display: flex; align-items: center; gap: 6px; }
+        .back-btn:hover { background: #1a2530 !important; }
+        .filter-section { padding: 2rem 5% 0; display: flex; flex-direction: column; gap: 10px; }
+        .filter-section label { font-weight: 600; font-size: 1.1rem; }
+        .course-select { padding: 0.8rem 1.5rem; font-size: 1rem; border-radius: 8px; border: 2px solid #27ae60; background: white; max-width: 400px; cursor: pointer; outline: none; font-weight: 500; }
+        body.dark .course-select { background: #262626; color: white; border-color: #27ae60; }
+        .section-title { padding: 2rem 5% 1rem; font-size: 1.6rem; font-weight: 700; color: #1a1a1a; }
+        body.dark .section-title { color: #f0f0f0; }
+        .content-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.5rem; padding: 0 5%; margin-bottom: 4rem; }
+        .content-card { background: white; border-radius: 16px; overflow: hidden; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08); transition: 0.3s; position: relative; }
+        body.dark .content-card { background: #262626; color: #eee; }
+        .content-card:hover { transform: translateY(-5px); box-shadow: 0 12px 28px rgba(0, 0, 0, 0.12); }
+        .card-body { padding: 1.2rem; }
+        .card-body h3 { font-size: 1.1rem; margin-bottom: 0.4rem; font-weight: 600; }
+        .card-body p { font-size: 0.88rem; color: #555; line-height: 1.4; margin-bottom: 0.6rem; }
+        body.dark .card-body p { color: #ccc; }
+        .card-icon { font-size: 2rem; margin-bottom: 0.6rem; display: inline-block; }
+        .status-badge { display: inline-block; padding: 3px 10px; font-size: 0.72rem; border-radius: 20px; font-weight: 600; margin-bottom: 0.5rem; }
+        .done { background: #27ae60; color: white; }
+        .pending { background: #f1c40f; color: #000; }
+        .locked { background: #999; color: white; }
+        .card-btn { margin-top: 0.6rem; padding: 0.5rem 1.2rem; background: #27ae60; color: white; border: none; border-radius: 40px; cursor: pointer; font-weight: 500; transition: 0.3s; }
+        .card-btn:hover { background: #1e8449; }
+        .card-btn:disabled { background: #999; cursor: not-allowed; }
+    </style>
+</head>
+<body>
+
+    <div class="navbar">
+        <div class="logo">SKILL<span>ORBIT</span></div>
+        <div class="nav-links">
+            <a href="#" onclick="history.back(); return false;" class="back-btn"><i class="fas fa-arrow-left"></i> Back</a>
+            <span class="dark-toggle">🌙</span>
+        </div>
+    </div>
+
+    <div class="filter-section">
+        <label for="courseSelect">Select Course:</label>
+        <select id="courseSelect" class="course-select">
+            <option value="fullstack">Full Stack Web Development</option>
+            <option value="datascience">Data Science & AI</option>
+        </select>
+    </div>
+
+    <h2 class="section-title">📝 Course Quizzes / Exams</h2>
+    <div class="content-grid" id="examGrid"></div>
+
+    <script>
+        const darkToggle = document.querySelector(".dark-toggle");
+        darkToggle.onclick = () => {
+            document.body.classList.toggle("dark");
+            darkToggle.innerHTML = document.body.classList.contains("dark") ? "☀️" : "🌙";
+        };
+
+        const examsData = {
+            fullstack: [
+                { title: "Exam 1: HTML/CSS Quiz", desc: "30 MCQs | Duration: 30 min | Marks: 50", icon: "📝", status: "done" },
+                { title: "Exam 2: JavaScript Test", desc: "25 MCQs | Duration: 40 min | Marks: 60", icon: "📝", status: "pending" }
+            ],
+            datascience: [
+                { title: "Exam 1: Basic Python Assessment", desc: "20 MCQs | Duration: 20 min | Marks: 40", icon: "📝", status: "done" }
+            ]
+        };
+
+        function getStatus(status) {
+            if (status === "done") return `<span class="status-badge done">✔ Completed</span>`;
+            if (status === "pending") return `<span class="status-badge pending">⏳ In Progress</span>`;
+            return `<span class="status-badge locked">🔒 Locked</span>`;
+        }
+
+        function getButton(status) {
+            if (status === "locked") return `<button class="card-btn" disabled>Locked</button>`;
+            return `<button class="card-btn">${status === "done" ? "View Result" : "Start Exam"}</button>`;
+        }
+
+        function renderExams(courseKey) {
+            const grid = document.getElementById("examGrid");
+            grid.innerHTML = "";
+            const dataset = examsData[courseKey] || [];
+            
+            dataset.forEach(item => {
+                const card = document.createElement("div");
+                card.classList.add("content-card");
+                card.innerHTML = `
+                    <div class="card-body">
+                        <div class="card-icon">${item.icon}</div>
+                        ${getStatus(item.status)}
+                        <h3>${item.title}</h3>
+                        <p>${item.desc}</p>
+                        ${getButton(item.status)}
+                    </div>`;
+                grid.appendChild(card);
+            });
+        }
+
+        const courseSelect = document.getElementById("courseSelect");
+        renderExams(courseSelect.value);
+        courseSelect.addEventListener("change", (e) => renderExams(e.target.value));
+    </script>
+</body>
+</html>

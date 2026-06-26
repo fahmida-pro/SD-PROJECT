@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ course.title }} | SkillOrbit</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',sans-serif;}
+body{background:#f4f7fc;color:#111;}
+.navbar{background:#fff;padding:1rem 2%;display:flex;justify-content:space-between;align-items:center;box-shadow:0 2px 15px rgba(0,0,0,0.08);}
+.logo{font-size:1.4rem;font-weight:700;}
+.logo span{color:#27ae60;}
+.nav-links{display:flex;gap:0.6rem;align-items:center;}
+.nav-links a{padding:0.5rem 1.1rem;background:#27ae60;color:white;border-radius:40px;text-decoration:none;font-weight:500;transition:0.25s;}
+.nav-links a:hover{background:#1e8449;}
+.page-header{padding:3rem 5%;background:linear-gradient(135deg,#1a2a3a,#27ae60);color:#fff;border-radius:16px;margin:2rem;}
+.page-header h1{font-size:2.2rem;margin-bottom:0.5rem;}
+.page-header p{opacity:0.9;max-width:800px;line-height:1.6;}
+.container{padding:2rem 5%;}
+.course-card{background:#fff;border-radius:20px;box-shadow:0 15px 30px rgba(0,0,0,0.08);padding:2rem;margin-bottom:2rem;}
+.course-card .meta{display:flex;flex-wrap:wrap;gap:1rem;margin-top:1rem;}
+.course-card .meta span{display:inline-flex;align-items:center;gap:0.4rem;font-weight:600;color:#555;}
+.badge{display:inline-block;background:#27ae60;color:white;padding:.3rem .8rem;border-radius:999px;font-size:.8rem;margin-top:.8rem;}
+.course-list{display:grid;gap:1rem;margin-top:1rem;}
+.course-list li{padding:0.85rem 1rem;border-radius:12px;background:#f3f7fb;list-style:none;color:#222;}
+.form-card{background:#fff;border-radius:20px;box-shadow:0 15px 30px rgba(0,0,0,0.08);padding:2rem;}
+.form-card label{display:block;margin-bottom:.5rem;font-weight:600;color:#333;}
+.form-card input{width:100%;padding:.85rem 1rem;margin-bottom:1rem;border:1px solid #ccc;border-radius:14px;outline:none;}
+.form-card button{background:#27ae60;color:white;border:none;padding:.9rem 1.3rem;border-radius:999px;font-weight:700;cursor:pointer;transition:.25s;}
+.form-card button:hover{background:#1e8449;}
+.messages{margin-bottom:1.5rem;}
+.message{padding:1rem 1.2rem;border-radius:14px;margin-bottom:.8rem;}
+.message.success{background:#d1fae5;color:#064e3b;}
+.message.error{background:#fee2e2;color:#991b1b;}
+.message.info{background:#dbebff;color:#1e3a8a;}
+@media(max-width:768px){.page-header,.container{padding:1.5rem;} .course-card,.form-card{padding:1.5rem;} .nav-links{flex-wrap:wrap;justify-content:center;}}</style>
+</head>
+<body>
+<div class="navbar">
+  <div class="logo">SKILL<span>ORBIT</span></div>
+  <div class="nav-links">
+    <a href="{% url 'home' %}">Home</a>
+    <a href="{% url 'course_list' %}">Courses</a>
+  </div>
+</div>
+<div class="page-header">
+  <h1>{{ course.title }}</h1>
+  <p>{{ course.short_description }}</p>
+  <div class="meta">
+    <span><i class="fas fa-star"></i> {{ course.rating }} rating</span>
+    <span><i class="fas fa-user-graduate"></i> {{ course.students_count }} students</span>
+    <span><i class="fas fa-tag"></i> {{ course.price }}</span>
+  </div>
+</div>
+<div class="container">
+  {% if messages %}
+    <div class="messages">
+      {% for message in messages %}
+        <div class="message {{ message.tags }}">{{ message }}</div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <div class="course-card">
+    <h2>Course Overview</h2>
+    <p>{{ course.description }}</p>
+    <div class="meta">
+      {% for cat in course.category_list %}
+        <span class="badge">{{ cat }}</span>
+      {% endfor %}
+    </div>
+    <h3 style="margin-top:1.8rem;">What you'll learn</h3>
+    <ul class="course-list">
+      {% for item in course.feature_list %}
+        <li>{{ item }}</li>
+      {% empty %}
+        <li>Key course skills will appear here.</li>
+      {% endfor %}
+    </ul>
+  </div>
+
+  {% if enrolled %}
+    <div class="form-card">
+      <h2>You are already enrolled</h2>
+      <p>Thanks for joining this course. Visit <a href="{% url 'my_courses' %}">My Courses</a> to see your enrollments.</p>
+    </div>
+  {% else %}
+    <div class="form-card">
+      <h2>Enroll in this course</h2>
+      <form method="post" action="{% url 'enroll_course' course.slug %}">
+        {% csrf_token %}
+        <label for="name">Full name</label>
+        <input type="text" id="name" name="name" placeholder="Your full name" required>
+        <label for="email">Email address</label>
+        <input type="email" id="email" name="email" placeholder="Your email" required>
+        <button type="submit">Enroll Now</button>
+      </form>
+    </div>
+  {% endif %}
+</div>
+</body>
+</html>
